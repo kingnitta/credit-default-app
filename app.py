@@ -1,4 +1,4 @@
-"""DataHarbor Analytics - Credit Default Early-Warning App (CS4232 Track A, Task 5).
+"""Stanbic Bank (case-study client) - Credit Default Check (CS4232 Track A, Task 5).
 
 Run locally:   streamlit run app.py
 Needs in the same folder: model.joblib, preprocessing.py
@@ -9,7 +9,7 @@ import streamlit as st
 
 import preprocessing  # noqa: F401  (needed so joblib can rebuild the saved pipeline)
 
-st.set_page_config(page_title="Credit Default Early Warning", page_icon="💳", layout="centered")
+st.set_page_config(page_title="Stanbic Bank - Credit Default Check", layout="centered")
 
 
 @st.cache_resource
@@ -20,8 +20,9 @@ def load_model():
 bundle = load_model()
 model, threshold, features = bundle["pipeline"], bundle["threshold"], bundle["features"]
 
-st.title("Credit Default Early-Warning System")
-st.caption("DataHarbor Analytics · Random Forest model · predicts default on next month's repayment")
+st.title("Stanbic Bank: Credit Default Check")
+st.write("Enter a customer's details to estimate the chance they miss next month's repayment.")
+st.caption("Student project (CS4232 Machine Learning) using Stanbic Bank as a case-study client. Not an official Stanbic Bank tool.")
 
 PAY_OPTIONS = {
     -2: "-2: No consumption / no balance", -1: "-1: Paid in full", 0: "0: Paid minimum (revolving)",
@@ -42,7 +43,7 @@ with st.form("borrower"):
                              format_func=lambda v: {1: "Graduate school", 2: "University",
                                                     3: "High school", 4: "Other"}[v])
 
-    st.subheader("2. Repayment status (most important)")
+    st.subheader("2. Repayment status")
     pay = {}
     cols = st.columns(3)
     for i, (col, m) in enumerate(zip(["PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6"], MONTHS)):
@@ -73,21 +74,17 @@ if submitted:
     c2.metric("Predicted class", "DEFAULT" if is_default else "WILL PAY")
     st.progress(min(prob, 1.0))
     if is_default:
-        st.error(f"High risk: probability {prob:.1%} is above the decision threshold of "
-                 f"{threshold:.0%}. Recommend an early-intervention call.")
+        st.error("High risk. A loan officer should contact this customer.")
     else:
-        st.success(f"Lower risk: probability {prob:.1%} is below the decision threshold of "
-                   f"{threshold:.0%}. No action needed.")
+        st.success("Low risk. No action needed.")
 
 with st.sidebar:
-    st.header("About the model")
+    st.header("Model details")
     tm = bundle.get("test_metrics", {})
     st.markdown(
-        f"- **Model:** tuned Random Forest + class weights\n"
-        f"- **Primary metric:** F1-score (default class)\n"
+        f"- **Model:** Random Forest\n"
         f"- **Decision threshold:** {threshold:.2f}\n"
         f"- **Test F1:** {tm.get('F1', float('nan')):.3f}\n"
-        f"- **Test recall:** {tm.get('recall', float('nan')):.1%} of defaulters caught\n"
+        f"- **Test recall:** {tm.get('recall', float('nan')):.1%}\n"
         f"- **Test ROC-AUC:** {tm.get('ROC-AUC', float('nan')):.3f}"
     )
-    st.caption("The model prioritises borrowers for follow-up calls. Final decisions stay with a loan officer.")
